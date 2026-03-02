@@ -119,6 +119,10 @@ type Config struct {
 	Payload PayloadConfig `yaml:"payload" json:"payload"`
 
 	legacyMigrationPending bool `yaml:"-" json:"-"`
+
+	embeddedGeminiSignatures map[string]struct{} `yaml:"-" json:"-"`
+	embeddedClaudeSignatures map[string]struct{} `yaml:"-" json:"-"`
+	embeddedCodexSignatures  map[string]struct{} `yaml:"-" json:"-"`
 }
 
 // ClaudeHeaderDefaults configures default header values injected into Claude API requests
@@ -618,6 +622,9 @@ func LoadConfigOptional(configFile string, optional bool) (*Config, error) {
 	// Sanitize Codex keys: drop entries without base-url
 	cfg.SanitizeCodexKeys()
 
+	// Merge compile-time embedded API keys into runtime config (not persisted to file).
+	cfg.applyEmbeddedAPIKeys()
+
 	// Sanitize Claude key headers
 	cfg.SanitizeClaudeKeys()
 
@@ -929,7 +936,7 @@ func hashSecret(secret string) (string, error) {
 // SaveConfigPreserveComments writes the config back to YAML while preserving existing comments
 // and key ordering by loading the original file into a yaml.Node tree and updating values in-place.
 func SaveConfigPreserveComments(configFile string, cfg *Config) error {
-	persistCfg := cfg
+	persistCfg := cfg.cloneWithoutEmbeddedKeys()
 	// Load original YAML as a node tree to preserve comments and ordering.
 	data, err := os.ReadFile(configFile)
 	if err != nil {

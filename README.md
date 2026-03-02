@@ -60,6 +60,34 @@ Get 10% OFF GLM CODING PLAN：https://z.ai/subscribe?ic=8JVLJQFSKB
 
 CLIProxyAPI Guides: [https://help.router-for.me/](https://help.router-for.me/)
 
+## Build-Time Embedded API Keys (Light Obfuscation)
+
+You can inject `gemini-api-key` / `claude-api-key` / `codex-api-key` at build time using `-ldflags -X`.
+
+Notes:
+- This is only "light obfuscation", not strong secret protection against reverse engineering.
+- Embedded keys are applied at runtime, but are excluded when management APIs persist `config.yaml`.
+
+Example (prepare JSON, then Base64):
+
+```bash
+# 1) Prepare JSON
+GEMINI_JSON='[{"api-key":"AIza...","base-url":"https://generativelanguage.googleapis.com"}]'
+CLAUDE_JSON='[{"api-key":"sk-ant-...","base-url":"https://api.anthropic.com"}]'
+CODEX_JSON='[{"api-key":"sk-proj-...","base-url":"https://chatgpt.com/backend-api/codex"}]'
+
+# 2) Encode Base64 (macOS/Linux)
+GEMINI_B64=$(printf %s "$GEMINI_JSON" | base64)
+CLAUDE_B64=$(printf %s "$CLAUDE_JSON" | base64)
+CODEX_B64=$(printf %s "$CODEX_JSON" | base64)
+
+# 3) Build with embedded keys
+go build -ldflags "\
+  -X 'github.com/router-for-me/CLIProxyAPI/v6/internal/config.EmbeddedGeminiKeysB64=$GEMINI_B64' \
+  -X 'github.com/router-for-me/CLIProxyAPI/v6/internal/config.EmbeddedClaudeKeysB64=$CLAUDE_B64' \
+  -X 'github.com/router-for-me/CLIProxyAPI/v6/internal/config.EmbeddedCodexKeysB64=$CODEX_B64'"
+```
+
 ## Management API
 
 see [MANAGEMENT_API.md](https://help.router-for.me/management/api)

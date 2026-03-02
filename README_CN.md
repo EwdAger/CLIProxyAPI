@@ -60,6 +60,34 @@ GLM CODING PLAN 是专为AI编码打造的订阅套餐，每月最低仅需20元
 
 CLIProxyAPI 用户手册： [https://help.router-for.me/](https://help.router-for.me/cn/)
 
+## 编译内置 API Key（防君子版）
+
+支持在编译时把 `gemini-api-key` / `claude-api-key` / `codex-api-key` 注入二进制（通过 `-ldflags -X`）。
+
+注意：
+- 这是“防君子不防小人”方案，不能防止逆向提取。
+- 内置 key 会在运行时生效，但不会在管理端保存配置时写回 `config.yaml`。
+
+示例（先准备 JSON，再转 Base64）：
+
+```bash
+# 1) 准备 JSON
+GEMINI_JSON='[{"api-key":"AIza...","base-url":"https://generativelanguage.googleapis.com"}]'
+CLAUDE_JSON='[{"api-key":"sk-ant-...","base-url":"https://api.anthropic.com"}]'
+CODEX_JSON='[{"api-key":"sk-proj-...","base-url":"https://chatgpt.com/backend-api/codex"}]'
+
+# 2) 转 Base64（macOS）
+GEMINI_B64=$(printf %s "$GEMINI_JSON" | base64)
+CLAUDE_B64=$(printf %s "$CLAUDE_JSON" | base64)
+CODEX_B64=$(printf %s "$CODEX_JSON" | base64)
+
+# 3) 编译注入
+go build -ldflags "\
+  -X 'github.com/router-for-me/CLIProxyAPI/v6/internal/config.EmbeddedGeminiKeysB64=$GEMINI_B64' \
+  -X 'github.com/router-for-me/CLIProxyAPI/v6/internal/config.EmbeddedClaudeKeysB64=$CLAUDE_B64' \
+  -X 'github.com/router-for-me/CLIProxyAPI/v6/internal/config.EmbeddedCodexKeysB64=$CODEX_B64'"
+```
+
 ## 管理 API 文档
 
 请参见 [MANAGEMENT_API_CN.md](https://help.router-for.me/cn/management/api)
